@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart'; 
 import 'package:chamada_ufam/services/usuario_service.dart';
 import 'package:chamada_ufam/models/usuario_model.dart';
+import 'package:chamada_ufam/services/session_service.dart';
+import 'package:chamada_ufam/screens/dashboard_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});

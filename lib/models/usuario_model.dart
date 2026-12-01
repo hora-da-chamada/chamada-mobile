@@ -1,5 +1,5 @@
 class Usuario {
-  final int? id;
+  final String? id;
   final String nome;
   final String email;
   final String matricula;

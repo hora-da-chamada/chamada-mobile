@@ -7,17 +7,17 @@ class ApiConfig {
 
   static String get baseUrl {
     if (isProduction) {
-      // OBRIGATÓRIO: Substituir pelo domínio real da UFAM com HTTPS
-      return 'https://api.chamada.ufam.edu.br/api'; 
+      // OBRIGATÓRIO: substituir pelo domínio real, com HTTPS
+      return 'https://api.chamada.ufam.edu.br';
     }
-    
-    // Ambiente de Desenvolvimento
+
+    // Desenvolvimento
     if (kIsWeb) {
-      return 'http://localhost:8080/api';
+      return 'http://localhost:8080';
     } else if (Platform.isAndroid) {
-      return 'http://10.0.2.2:8080/api';
+      return 'http://10.0.2.2:8080'; // o emulador enxerga o PC por esse endereço
     } else {
-      return 'http://localhost:8080/api';
+      return 'http://localhost:8080';
     }
   }
 }
