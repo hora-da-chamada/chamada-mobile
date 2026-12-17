@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart'; 
-import 'package:chamada_ufam/services/usuario_service.dart';
-import 'package:chamada_ufam/models/usuario_model.dart';
-import 'package:chamada_ufam/services/session_service.dart';
+
+import 'package:flutter/material.dart';
+import 'package:chamada_ufam/services/usuario_service.dart' as usuario;
+import 'package:chamada_ufam/services/session_service.dart' as sessao;
 import 'package:chamada_ufam/screens/dashboard_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -15,7 +15,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _senhaController = TextEditingController();
-  final _usuarioService = UsuarioService();
+  final _usuarioService = usuario.UsuarioService();
   
   bool _isLoading = false;
 
@@ -37,7 +37,7 @@ class _LoginScreenState extends State<LoginScreen> {
             backgroundColor: const Color(0xFF006633),
           ),
         );
-        await SessionService().saveUser(usuario);
+        await sessao.SessionService().saveUser(usuario);
       if (mounted) {
   Navigator.pushReplacement(
     context,

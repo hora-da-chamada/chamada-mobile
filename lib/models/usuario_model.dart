@@ -1,3 +1,4 @@
+
 class Usuario {
   final String? id;
   final String nome;
@@ -17,12 +18,12 @@ class Usuario {
 
   factory Usuario.fromJson(Map<String, dynamic> json) {
     return Usuario(
-      id: json['id'],
-      nome: json['nome'] ?? '',
-      email: json['email'] ?? '',
-      matricula: json['matricula'] ?? '',
-      tipo: json['tipo'] ?? 'ALUNO',
-      token: json['token'],
+      id: json['id']?.toString(),
+      nome: json['nome']?.toString() ?? '',
+      email: json['email']?.toString() ?? '',
+      matricula: json['matricula']?.toString() ?? '',
+      tipo: json['tipo']?.toString() ?? 'ALUNO',
+      token: json['token']?.toString(),
     );
   }
 
@@ -35,5 +36,16 @@ class Usuario {
       'tipo': tipo,
       'token': token,
     };
+  }
+
+  Usuario comToken(String novoToken) {
+    return Usuario(
+      id: id,
+      nome: nome,
+      email: email,
+      matricula: matricula,
+      tipo: tipo,
+      token: novoToken,
+    );
   }
 }

@@ -1,7 +1,9 @@
+
+import 'dart:convert';
 import 'dart:async';
+
 import 'package:http/http.dart' as http;
 import 'package:chamada_ufam/core/network/api_config.dart';
-import 'package:chamada_ufam/core/network/api_response.dart';
 import 'package:chamada_ufam/models/sessao_chamada_model.dart';
 
 class SessaoChamadaService {
@@ -19,26 +21,34 @@ class SessaoChamadaService {
 
       if (response.statusCode == 200) {
         try {
-          final data = jsonDaResposta(response) as Map<String, dynamic>;
-          final lista = data['content'] as List<dynamic>;
+          final data = jsonDecode(response.body);
+
+          
+          final List<dynamic> lista =
+              data is List ? data : data['content'];
+
           return lista
-              .map((item) => SessaoChamada.fromJson(item as Map<String, dynamic>))
+              .map((item) => SessaoChamada.fromJson(item))
               .toList();
-        } catch (_) {
-          throw Exception('Erro ao processar os dados recebidos do servidor.');
+        } catch (e) {
+          throw Exception(
+            'Erro ao processar os dados recebidos do servidor.',
+          );
         }
-      }
-
-      if (response.statusCode == 401) {
+      } else if (response.statusCode == 401 ||
+          response.statusCode == 403) {
         throw Exception('SESSAO_EXPIRADA');
+      } else {
+        throw Exception(
+          'Erro ao carregar sessões (Código: ${response.statusCode}).',
+        );
       }
-
-      throw Exception(mensagemDeErro(
-          response, 'Erro ao carregar sessões (Código: ${response.statusCode}).'));
     } on TimeoutException {
-      throw Exception('O servidor demorou muito a responder. Verifique a sua ligação à internet.');
-    } on http.ClientException {
-      throw Exception('Não foi possível conectar ao servidor.');
+      throw Exception(
+        'O servidor demorou muito a responder. Verifique a sua ligação à internet.',
+      );
+    } catch (e) {
+      rethrow;
     }
   }
 }
