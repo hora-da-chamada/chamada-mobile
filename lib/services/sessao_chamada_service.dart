@@ -1,38 +1,63 @@
 import 'dart:convert';
-import 'dart:async';
 import 'package:http/http.dart' as http;
 import 'package:chamada_ufam/core/network/api_config.dart';
+import 'package:chamada_ufam/core/network/api_exception.dart';
 import 'package:chamada_ufam/models/sessao_chamada_model.dart';
+import 'package:chamada_ufam/models/presenca_model.dart';
 
 class SessaoChamadaService {
+  Map<String, String> _cab(String? token) => {
+        'Content-Type': 'application/json',
+        if (token != null) 'Authorization': 'Bearer $token',
+      };
+
+  List<T> _lerPagina<T>(http.Response r, T Function(dynamic) converter) {
+    final dados = decodificar(r);
+    return (dados['content'] as List).map(converter).toList();
+  }
+
   Future<List<SessaoChamada>> listarSessoesAtivas(String? token) async {
-    final url = Uri.parse('${ApiConfig.baseUrl}/sessoes/ativas');
+    final r = await enviar(() => http.get(
+          Uri.parse('${ApiConfig.baseUrl}/sessoes/ativas'),
+          headers: _cab(token),
+        ));
+    validarResposta(r, 'Erro ao carregar as chamadas (código ${r.statusCode}).');
+    return _lerPagina(r, (e) => SessaoChamada.fromJson(e));
+  }
 
-    try {
-      final response = await http.get(
-        url,
-        headers: {
-          'Content-Type': 'application/json',
-          if (token != null) 'Authorization': 'Bearer $token',
-        },
-      ).timeout(const Duration(seconds: 10)); // Limite de 10 segundos
+  Future<List<SessaoChamada>> listarMinhasSessoes(String? token) async {
+    final r = await enviar(() => http.get(
+          Uri.parse('${ApiConfig.baseUrl}/sessoes/minhas'),
+          headers: _cab(token),
+        ));
+    validarResposta(r, 'Erro ao carregar suas chamadas (código ${r.statusCode}).');
+    return _lerPagina(r, (e) => SessaoChamada.fromJson(e));
+  }
 
-      if (response.statusCode == 200) {
-        try {
-          final List<dynamic> body = jsonDecode(response.body);
-          return body.map((item) => SessaoChamada.fromJson(item)).toList();
-        } catch (e) {
-          throw Exception('Erro ao processar os dados recebidos do servidor.');
-        }
-      } else if (response.statusCode == 401 || response.statusCode == 403) {
-        throw Exception('SESSAO_EXPIRADA');
-      } else {
-        throw Exception('Erro ao carregar sessões (Código: ${response.statusCode}).');
-      }
-    } on TimeoutException {
-      throw Exception('O servidor demorou muito a responder. Verifique a sua ligação à internet.');
-    } catch (e) {
-      rethrow;
-    }
+  Future<SessaoChamada> abrirSessao(String nomeDisciplina, String? token) async {
+    final r = await enviar(() => http.post(
+          Uri.parse('${ApiConfig.baseUrl}/sessoes'),
+          headers: _cab(token),
+          body: jsonEncode({'nomeDisciplina': nomeDisciplina}),
+        ));
+    validarResposta(r, 'Não foi possível abrir a chamada.');
+    return SessaoChamada.fromJson(decodificar(r));
+  }
+
+  Future<void> encerrarSessao(String sessaoId, String? token) async {
+    final r = await enviar(() => http.put(
+          Uri.parse('${ApiConfig.baseUrl}/sessoes/$sessaoId/encerrar'),
+          headers: _cab(token),
+        ));
+    validarResposta(r, 'Não foi possível encerrar a chamada.');
+  }
+
+  Future<List<Presenca>> listarPresencas(String sessaoId, String? token) async {
+    final r = await enviar(() => http.get(
+          Uri.parse('${ApiConfig.baseUrl}/sessoes/$sessaoId/presencas'),
+          headers: _cab(token),
+        ));
+    validarResposta(r, 'Não foi possível carregar os presentes.');
+    return _lerPagina(r, (e) => Presenca.fromJson(e));
   }
 }
