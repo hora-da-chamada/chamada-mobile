@@ -3,8 +3,9 @@ import 'package:chamada_ufam/models/usuario_model.dart';
 import 'package:chamada_ufam/models/sessao_chamada_model.dart';
 import 'package:chamada_ufam/services/session_service.dart';
 import 'package:chamada_ufam/services/sessao_chamada_service.dart';
-import 'package:chamada_ufam/screens/login_screen.dart';
 import 'package:chamada_ufam/services/presenca_service.dart';
+import 'package:chamada_ufam/screens/login_screen.dart';
+import 'package:chamada_ufam/screens/sessao_professor_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
   final Usuario usuario;
@@ -19,6 +20,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
   final _sessaoService = SessaoChamadaService();
   late Future<List<SessaoChamada>> _futureSessoes;
 
+  bool get _ehProfessor => widget.usuario.tipo == 'PROFESSOR';
+
   @override
   void initState() {
     super.initState();
@@ -27,9 +30,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   void _carregarSessoes() {
     setState(() {
-      _futureSessoes = _sessaoService.listarSessoesAtivas(widget.usuario.token);
+      _futureSessoes = _ehProfessor
+          ? _sessaoService.listarMinhasSessoes(widget.usuario.token)
+          : _sessaoService.listarSessoesAtivas(widget.usuario.token);
     });
   }
+
+  String _hora(DateTime d) =>
+      '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
 
   void _fazerLogout(BuildContext context) async {
     await SessionService().clearSession();
@@ -38,6 +46,73 @@ class _DashboardScreenState extends State<DashboardScreen> {
         context,
         MaterialPageRoute(builder: (context) => const LoginScreen()),
       );
+    }
+  }
+
+  void _tratarErro(Object e) {
+    if (!mounted) return;
+    if (e.toString().contains('SESSAO_EXPIRADA')) {
+      _fazerLogout(context);
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(e.toString().replaceAll('Exception: ', '')),
+        backgroundColor: Colors.red,
+      ),
+    );
+  }
+
+  Future<void> _abrirSessaoProfessor(SessaoChamada sessao) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => SessaoProfessorScreen(sessao: sessao, token: widget.usuario.token),
+      ),
+    );
+    if (mounted) _carregarSessoes();
+  }
+
+  Future<void> _abrirNovaChamada() async {
+    final controller = TextEditingController();
+    final disciplina = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Nova chamada'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: const InputDecoration(
+            labelText: 'Nome da disciplina',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('CANCELAR'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, controller.text.trim()),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF006633),
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('ABRIR'),
+          ),
+        ],
+      ),
+    );
+    if (disciplina == null || disciplina.isEmpty) return;
+
+    try {
+      final sessao = await _sessaoService.abrirSessao(disciplina, widget.usuario.token);
+      if (!mounted) return;
+      _carregarSessoes();
+      await _abrirSessaoProfessor(sessao);
+    } catch (e) {
+      _tratarErro(e);
     }
   }
 
@@ -101,7 +176,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                 _fazerLogout(context);
                                 return;
                               }
-                              
+
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
                                   content: Text(e.toString().replaceAll('Exception: ', '')),
@@ -120,7 +195,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     foregroundColor: Colors.white,
                   ),
                   child: enviando
-                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                        )
                       : const Text('CONFIRMAR'),
                 ),
               ],
@@ -151,6 +230,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
         ],
       ),
+      floatingActionButton: _ehProfessor
+          ? FloatingActionButton.extended(
+              onPressed: _abrirNovaChamada,
+              backgroundColor: const Color(0xFF006633),
+              foregroundColor: Colors.white,
+              icon: const Icon(Icons.add),
+              label: const Text('Nova chamada'),
+            )
+          : null,
       body: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(
@@ -175,7 +263,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
             const SizedBox(height: 24),
             Text(
-              widget.usuario.tipo == 'PROFESSOR' ? 'Sessões de Chamada Criadas' : 'Chamadas Disponíveis',
+              _ehProfessor ? 'As Minhas Chamadas Ativas' : 'Chamadas Disponíveis',
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 12),
@@ -187,7 +275,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     return const Center(child: CircularProgressIndicator());
                   } else if (snapshot.hasError) {
                     final erro = snapshot.error.toString();
-                    
+
                     if (erro.contains('SESSAO_EXPIRADA')) {
                       WidgetsBinding.instance.addPostFrameCallback((_) => _fazerLogout(context));
                       return const Center(child: Text('Sessão expirada. A sair...'));
@@ -209,10 +297,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       ),
                     );
                   } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
-                    return const Center(
+                    return Center(
                       child: Text(
-                        'Nenhuma sessão de chamada ativa no momento.',
-                        style: TextStyle(color: Colors.grey),
+                        _ehProfessor
+                            ? 'Você não tem chamadas ativas. Toque em "Nova chamada".'
+                            : 'Nenhuma sessão de chamada ativa no momento.',
+                        style: const TextStyle(color: Colors.grey),
+                        textAlign: TextAlign.center,
                       ),
                     );
                   }
@@ -230,12 +321,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             sessao.disciplina,
                             style: const TextStyle(fontWeight: FontWeight.bold),
                           ),
-                          subtitle: Text('Prof: ${sessao.professorNome}\nInício: ${sessao.dataHoraInicio.hour}:${sessao.dataHoraInicio.minute.toString().padLeft(2, '0')}'),
+                          subtitle: Text(
+                            _ehProfessor
+                                ? 'Início: ${_hora(sessao.dataHoraInicio)}\nPIN: ${sessao.codigoAcesso ?? '—'}'
+                                : 'Prof: ${sessao.professorNome}\nInício: ${_hora(sessao.dataHoraInicio)}',
+                          ),
                           isThreeLine: true,
                           trailing: ElevatedButton(
                             onPressed: () {
-                              if (widget.usuario.tipo == 'PROFESSOR') {
-                                // Futuro: Abrir ecrã com a lista de alunos presentes
+                              if (_ehProfessor) {
+                                _abrirSessaoProfessor(sessao);
                               } else {
                                 _mostrarDialogoPresenca(sessao);
                               }
@@ -244,7 +339,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               backgroundColor: const Color(0xFF006633),
                               foregroundColor: Colors.white,
                             ),
-                            child: Text(widget.usuario.tipo == 'PROFESSOR' ? 'VER' : 'REGISTAR'),
+                            child: Text(_ehProfessor ? 'VER' : 'REGISTAR'),
                           ),
                         ),
                       );

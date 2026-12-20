@@ -123,3 +123,4 @@ flutter build web --release
 O backend é mantido em um repositório separado e utiliza Spring Boot, Spring Security com JWT e PostgreSQL.
 
 Consulte a documentação do repositório backend para instruções de instalação, variáveis de ambiente e endpoints.
+    

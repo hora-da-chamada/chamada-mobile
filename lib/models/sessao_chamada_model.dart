@@ -1,50 +1,35 @@
-
 class SessaoChamada {
   final String id;
-  final String disciplina;
-  final String professorNome;
+  final String nomeDisciplina;
+  final String? professorId;
+  final String nomeProfessor;
   final DateTime dataHoraInicio;
-  final DateTime? dataHoraFim;
   final bool ativa;
-  final String? codigoAcesso;
+  final String? codigoAcesso; 
 
   SessaoChamada({
     required this.id,
-    required this.disciplina,
-    required this.professorNome,
+    required this.nomeDisciplina,
+    this.professorId,
+    required this.nomeProfessor,
     required this.dataHoraInicio,
-    this.dataHoraFim,
     required this.ativa,
     this.codigoAcesso,
   });
 
+
+  String get disciplina => nomeDisciplina;
+  String get professorNome => nomeProfessor;
+
   factory SessaoChamada.fromJson(Map<String, dynamic> json) {
     return SessaoChamada(
-      id: json['id'].toString(),
-      disciplina:
-          json['nomeDisciplina']?.toString() ?? 'Disciplina',
-      professorNome:
-          json['nomeProfessor']?.toString() ?? 'Professor',
-      dataHoraInicio: DateTime.parse(
-        json['dataHoraInicio'].toString(),
-      ),
-      dataHoraFim: json['dataHoraFim'] != null
-          ? DateTime.parse(json['dataHoraFim'].toString())
-          : null,
-      ativa: json['ativa'] == true,
-      codigoAcesso: json['codigoAcesso']?.toString(),
+      id: json['id'],
+      nomeDisciplina: json['nomeDisciplina'] ?? 'Disciplina',
+      professorId: json['professorId'],
+      nomeProfessor: json['nomeProfessor'] ?? 'Professor',
+      dataHoraInicio: DateTime.parse(json['dataHoraInicio']),
+      ativa: json['ativa'] ?? true,
+      codigoAcesso: json['codigoAcesso'],
     );
-  }
-
-  Map<String, dynamic> toJson() {
-    return {
-      'id': id,
-      'nomeDisciplina': disciplina,
-      'nomeProfessor': professorNome,
-      'dataHoraInicio': dataHoraInicio.toIso8601String(),
-      'dataHoraFim': dataHoraFim?.toIso8601String(),
-      'ativa': ativa,
-      'codigoAcesso': codigoAcesso,
-    };
   }
 }
