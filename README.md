@@ -1,126 +1,55 @@
-# Hora da Chamada UFAM — Aplicativo Mobile
+# Hora da Chamada UFAM: aplicativo
 
-Aplicativo mobile desenvolvido em Flutter para gerenciamento de chamadas e registro de presença de alunos.
+App em Flutter para registro de presença em sala com PIN. Versão alpha. A API fica em [chamada-backend](https://github.com/hora-da-chamada/chamada-backend).
+
+## Funcionalidades
+- **Professor:** abre e encerra chamadas, vê e copia o PIN e consulta os presentes
+- **Aluno:** vê as chamadas abertas e registra presença com o PIN
+- Login com JWT e sessão em armazenamento seguro
+
+O cadastro de aluno ainda não tem tela no app; ele é feito pela API (`POST /usuarios`).
 
 ## Tecnologias
+Flutter, Dart, `http`, `flutter_secure_storage` e GitHub Actions.
 
-- Flutter e Dart
-- HTTP para comunicação com a API
-- Flutter Secure Storage para armazenamento local da sessão
-- Spring Boot como backend
-- JWT para autenticação
-
-## Estrutura principal
-
-```text
-lib/
-├── core/
-│   └── network/
-│       └── api_config.dart
-├── models/
-│   ├── sessao_chamada_model.dart
-│   └── usuario_model.dart
-├── screens/
-│   ├── dashboard_screen.dart
-│   └── login_screen.dart
-├── services/
-│   ├── presenca_service.dart
-│   ├── sessao_chamada_service.dart
-│   ├── session_service.dart
-│   └── usuario_service.dart
-└── main.dart
-```
-
-## Configuração do ambiente
-
-Pré-requisitos:
-
-- Flutter SDK instalado;
-- Dart SDK compatível com a versão do Flutter;
-- Backend Hora da Chamada em execução.
-
-Instale as dependências:
+## Como executar
+Requer o Flutter SDK e o backend em execução.
 
 ```bash
 flutter pub get
+flutter run
 ```
 
-## Configuração da API
-
-A URL do backend é configurada em `lib/core/network/api_config.dart`.
-
-Valores padrão para desenvolvimento:
-
-| Ambiente | URL |
-|---|---|
-| Flutter Web | `http://localhost:8080` |
-| Emulador Android | `http://10.0.2.2:8080` |
-
-Para utilizar um dispositivo físico, informe o IP da máquina que executa o backend:
+Por padrão, a API é `http://localhost:8080` (web) ou `http://10.0.2.2:8080` (emulador Android). Em um celular físico:
 
 ```bash
 flutter run --dart-define=API_BASE_URL=http://IP_DO_COMPUTADOR:8080
 ```
 
-Substitua `IP_DO_COMPUTADOR` pelo endereço IP correto da máquina.
-
-## Autenticação
-
-O login é realizado pelo endpoint:
-
-```http
-POST /auth/login
-```
-
-O aplicativo recebe um token JWT e os dados do usuário. O token é utilizado nas requisições autenticadas através do cabeçalho:
-
-```http
-Authorization: Bearer TOKEN_JWT
-```
-
-A sessão do usuário é armazenada localmente com Flutter Secure Storage.
-
-## Integração com a API
-
-| Método | Endpoint | Finalidade |
+## Rotas usadas
+| Método | Rota | Finalidade |
 |---|---|---|
-| POST | `/auth/login` | Autenticar usuário |
-| GET | `/sessoes/ativas` | Listar sessões ativas |
-| POST | `/presencas` | Registrar presença |
+| POST | `/auth/login` | entrar |
+| GET | `/sessoes/ativas` | listar chamadas abertas |
+| GET | `/sessoes/minhas` | listar chamadas do professor |
+| POST | `/sessoes` | abrir chamada |
+| PUT | `/sessoes/{id}/encerrar` | encerrar chamada |
+| GET | `/sessoes/{id}/presencas` | listar presentes |
+| POST | `/presencas` | registrar presença |
 
-A listagem de sessões recebe uma resposta paginada do backend.
-
-O identificador de usuário e de sessão utiliza UUID, representado como `String` no aplicativo.
-
-## Executar o aplicativo
-
-```bash
-flutter run
+## Estrutura
+```text
+lib/
+├── core/network/   # URL da API e erros
+├── models/         # usuário, sessão e presença
+├── screens/        # login, painel e chamada do professor
+├── services/       # comunicação com a API e sessão
+└── main.dart
 ```
 
-Para verificar problemas estáticos:
-
+## Qualidade e build
 ```bash
 flutter analyze
-```
-
-## Gerar versão de produção
-
-Para Android:
-
-```bash
+flutter test
 flutter build apk --release
 ```
-
-Para Web:
-
-```bash
-flutter build web --release
-```
-
-## Backend
-
-O backend é mantido em um repositório separado e utiliza Spring Boot, Spring Security com JWT e PostgreSQL.
-
-Consulte a documentação do repositório backend para instruções de instalação, variáveis de ambiente e endpoints.
-    
