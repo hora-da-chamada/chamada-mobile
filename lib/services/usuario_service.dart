@@ -1,61 +1,62 @@
-
-import 'dart:async';
 import 'dart:convert';
-
 import 'package:http/http.dart' as http;
 import 'package:chamada_ufam/core/network/api_config.dart';
+import 'package:chamada_ufam/core/network/api_exception.dart';
 import 'package:chamada_ufam/models/usuario_model.dart';
 
 class UsuarioService {
+  Map<String, String> _cab([String? token]) => {
+        'Content-Type': 'application/json',
+        if (token != null) 'Authorization': 'Bearer $token',
+      };
+
   Future<Usuario> login(String email, String senha) async {
-    final url = Uri.parse('${ApiConfig.baseUrl}/auth/login');
-
-    try {
-      final response = await http.post(
-        url,
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: jsonEncode({
-          'email': email,
-          'senha': senha,
-        }),
-      ).timeout(const Duration(seconds: 10));
-
-      if (response.statusCode == 200) {
-        try {
-          final Map<String, dynamic> data =
-              jsonDecode(response.body);
-
-          final String token = data['token'].toString();
-
-          final Map<String, dynamic> usuarioJson =
-              Map<String, dynamic>.from(data['usuario']);
-
-          return Usuario.fromJson(usuarioJson).comToken(token);
-        } catch (e) {
-          throw Exception(
-            'Resposta inválida do servidor ao fazer login.',
-          );
-        }
-      } else {
-        String mensagemErro =
-            'Falha ao autenticar (Código: ${response.statusCode}).';
-
-        try {
-          final errorData = jsonDecode(response.body);
-          mensagemErro =
-              errorData['message']?.toString() ?? mensagemErro;
-        } catch (_) {}
-
-        throw Exception(mensagemErro);
-      }
-    } on TimeoutException {
-      throw Exception(
-        'O servidor demorou muito a responder. Verifique a sua ligação.',
-      );
-    } catch (e) {
-      rethrow;
+    final r = await enviar(() => http.post(
+          Uri.parse('${ApiConfig.baseUrl}/auth/login'),
+          headers: _cab(),
+          body: jsonEncode({'email': email, 'senha': senha}),
+        ));
+    if (r.statusCode != 200) {
+      throw ApiException(mensagemDoErro(r, 'Falha ao autenticar (código ${r.statusCode}).'));
     }
+    try {
+      final data = decodificar(r) as Map<String, dynamic>;
+      final usuario = Map<String, dynamic>.from(data['usuario'] as Map);
+      return Usuario.fromJson(usuario).comToken(data['token'].toString());
+    } catch (_) {
+      throw ApiException('Resposta inválida do servidor ao fazer login.');
+    }
+  }
+
+  Future<void> cadastrar({
+    required String nome,
+    required String email,
+    required String matricula,
+    required String senha,
+  }) async {
+    final r = await enviar(() => http.post(
+          Uri.parse('${ApiConfig.baseUrl}/usuarios'),
+          headers: _cab(),
+          body: jsonEncode({
+            'nome': nome,
+            'email': email,
+            'matricula': matricula,
+            'senha': senha,
+          }),
+        ));
+    if (r.statusCode != 200 && r.statusCode != 201) {
+      throw ApiException(
+          mensagemDoErro(r, 'Não foi possível criar a conta (código ${r.statusCode}).'));
+    }
+  }
+
+  Future<Usuario> buscarUsuarioAtual(String token) async {
+    final r = await enviar(() => http.get(
+          Uri.parse('${ApiConfig.baseUrl}/auth/me'),
+          headers: _cab(token),
+        ));
+    validarResposta(r, 'Erro ao validar a sessão (código ${r.statusCode}).');
+    final data = Map<String, dynamic>.from(decodificar(r) as Map);
+    return Usuario.fromJson(data).comToken(token);
   }
 }

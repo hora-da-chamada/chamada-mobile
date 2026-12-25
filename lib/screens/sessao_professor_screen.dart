@@ -23,6 +23,7 @@ class _SessaoProfessorScreenState extends State<SessaoProfessorScreen> {
   List<Presenca> _presencas = [];
   bool _carregando = true;
   bool _encerrando = false;
+  bool _encerrada = false;
   String? _erro;
 
   @override
@@ -92,8 +93,13 @@ class _SessaoProfessorScreenState extends State<SessaoProfessorScreen> {
     setState(() => _encerrando = true);
     try {
       await _service.encerrarSessao(widget.sessao.id, widget.token);
+      _timer?.cancel();
+      await _carregar(silencioso: true); // lista final de presentes
       if (!mounted) return;
-      Navigator.pop(context);
+      setState(() {
+        _encerrando = false;
+        _encerrada = true;
+      });
     } catch (e) {
       if (!mounted) return;
       if (e.toString().contains('SESSAO_EXPIRADA')) {
@@ -120,11 +126,12 @@ class _SessaoProfessorScreenState extends State<SessaoProfessorScreen> {
         backgroundColor: _verde,
         foregroundColor: Colors.white,
         actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            tooltip: 'Atualizar',
-            onPressed: () => _carregar(),
-          ),
+          if (!_encerrada)
+            IconButton(
+              icon: const Icon(Icons.refresh),
+              tooltip: 'Atualizar',
+              onPressed: () => _carregar(),
+            ),
         ],
       ),
       body: Padding(
@@ -138,32 +145,35 @@ class _SessaoProfessorScreenState extends State<SessaoProfessorScreen> {
                 padding: const EdgeInsets.all(16),
                 child: Column(
                   children: [
-                    const Text('PIN DA CHAMADA',
-                        style: TextStyle(fontWeight: FontWeight.bold, color: Colors.grey)),
+                    Text(
+                      _encerrada ? 'CHAMADA ENCERRADA' : 'PIN DA CHAMADA',
+                      style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.grey),
+                    ),
                     const SizedBox(height: 8),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Text(
                           pin,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 56,
                             fontWeight: FontWeight.bold,
                             letterSpacing: 8,
-                            color: _verde,
+                            color: _encerrada ? Colors.grey : _verde,
                           ),
                         ),
-                        IconButton(
-                          icon: const Icon(Icons.copy),
-                          tooltip: 'Copiar PIN',
-                          onPressed: () async {
-                            await Clipboard.setData(ClipboardData(text: pin));
-                            if (!context.mounted) return;
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('PIN copiado')),
-                            );
-                          },
-                        ),
+                        if (!_encerrada)
+                          IconButton(
+                            icon: const Icon(Icons.copy),
+                            tooltip: 'Copiar PIN',
+                            onPressed: () async {
+                              await Clipboard.setData(ClipboardData(text: pin));
+                              if (!context.mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text('PIN copiado')),
+                              );
+                            },
+                          ),
                       ],
                     ),
                     Text('Início: ${_hora(widget.sessao.dataHoraInicio)}'),
@@ -184,16 +194,28 @@ class _SessaoProfessorScreenState extends State<SessaoProfessorScreen> {
             const SizedBox(height: 8),
             Expanded(child: _listaDePresentes()),
             const SizedBox(height: 8),
-            ElevatedButton.icon(
-              onPressed: _encerrando ? null : _encerrar,
-              icon: const Icon(Icons.stop_circle_outlined),
-              label: Text(_encerrando ? 'ENCERRANDO...' : 'ENCERRAR CHAMADA'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.red,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 14),
+            if (_encerrada)
+              ElevatedButton.icon(
+                onPressed: () => Navigator.pop(context),
+                icon: const Icon(Icons.arrow_back),
+                label: const Text('VOLTAR AO PAINEL'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: _verde,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                ),
+              )
+            else
+              ElevatedButton.icon(
+                onPressed: _encerrando ? null : _encerrar,
+                icon: const Icon(Icons.stop_circle_outlined),
+                label: Text(_encerrando ? 'ENCERRANDO...' : 'ENCERRAR CHAMADA'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.red,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                ),
               ),
-            ),
           ],
         ),
       ),
