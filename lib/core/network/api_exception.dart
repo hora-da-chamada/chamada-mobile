@@ -33,7 +33,7 @@ void validarResposta(http.Response r, String padrao) {
 
 Future<http.Response> enviar(Future<http.Response> Function() chamada) async {
   try {
-    return await chamada().timeout(const Duration(seconds: 10));
+    return await chamada().timeout(const Duration(seconds: 45));
   } on TimeoutException {
     throw ApiException('O servidor demorou para responder. Tente novamente.');
   } on http.ClientException {

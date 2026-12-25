@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:chamada_ufam/screens/login_screen.dart';
+import 'package:chamada_ufam/screens/inicio_screen.dart';
+
 
 void main() {
   runApp(const UFAMChamadaApp());
@@ -17,7 +18,7 @@ class UFAMChamadaApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF006633)),
         useMaterial3: true,
       ),
-      home: const LoginScreen(),
+      home: const InicioScreen(),
     );
   }
 }

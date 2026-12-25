@@ -85,7 +85,7 @@ A sessão do usuário é armazenada localmente com Flutter Secure Storage.
 | Método | Endpoint | Finalidade |
 |---|---|---|
 | POST | `/auth/login` | Autenticar usuário |
-| GET | `/sessoes/ativas` | Listar sessões ativas |
+| GET | `/sessoes/ativas` | Listar sessões ativas | 
 | POST | `/presencas` | Registrar presença |
 
 A listagem de sessões recebe uma resposta paginada do backend.
