@@ -4,7 +4,7 @@ import 'package:http/http.dart' as http;
 
 class SessaoExpiradaException implements Exception {
   @override
-  String toString() => 'Sessão expirada. Faça login novamente.';
+  String toString() => 'SESSAO_EXPIRADA';
 }
 
 class ApiException implements Exception {

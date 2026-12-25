@@ -54,7 +54,7 @@ class SessaoChamadaService {
 
   Future<List<Presenca>> listarPresencas(String sessaoId, String? token) async {
     final r = await enviar(() => http.get(
-          Uri.parse('${ApiConfig.baseUrl}/sessoes/$sessaoId/presencas'),
+          Uri.parse('${ApiConfig.baseUrl}/sessoes/$sessaoId/presencas?size=200'),
           headers: _cab(token),
         ));
     validarResposta(r, 'Não foi possível carregar os presentes.');
