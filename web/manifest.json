@@ -1,6 +1,6 @@
 {
-    "name": "chamada_ufam",
-    "short_name": "chamada_ufam",
+    "name": "UFAM chamada",
+    "short_name": "UFAM chamada",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
