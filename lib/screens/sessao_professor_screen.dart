@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:chamada_ufam/models/presenca_model.dart';
 import 'package:chamada_ufam/models/sessao_chamada_model.dart';
 import 'package:chamada_ufam/services/sessao_chamada_service.dart';
+import 'package:chamada_ufam/core/export/csv_presencas.dart';
 
 class SessaoProfessorScreen extends StatefulWidget {
   final SessaoChamada sessao;
@@ -194,7 +195,18 @@ class _SessaoProfessorScreenState extends State<SessaoProfessorScreen> {
             const SizedBox(height: 8),
             Expanded(child: _listaDePresentes()),
             const SizedBox(height: 8),
-            if (_encerrada)
+                        if (_encerrada) ...[
+              if (_presencas.isNotEmpty) ...[
+                OutlinedButton.icon(
+                  onPressed: () => exportarPresencas(widget.sessao, _presencas),
+                  icon: const Icon(Icons.share),
+                  label: const Text('EXPORTAR CSV'),
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                  ),
+                ),
+                const SizedBox(height: 8),
+              ],
               ElevatedButton.icon(
                 onPressed: () => Navigator.pop(context),
                 icon: const Icon(Icons.arrow_back),
@@ -204,8 +216,8 @@ class _SessaoProfessorScreenState extends State<SessaoProfessorScreen> {
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                 ),
-              )
-            else
+              ),
+            ] else
               ElevatedButton.icon(
                 onPressed: _encerrando ? null : _encerrar,
                 icon: const Icon(Icons.stop_circle_outlined),
