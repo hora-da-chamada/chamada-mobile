@@ -3,7 +3,7 @@ import 'package:chamada_ufam/core/network/api_exception.dart';
 import 'package:chamada_ufam/models/presenca_model.dart';
 import 'package:chamada_ufam/models/sessao_chamada_model.dart';
 import 'package:chamada_ufam/services/sessao_chamada_service.dart';
-
+import 'package:chamada_ufam/core/export/csv_presencas.dart';
 String _doisDigitos(int n) => n.toString().padLeft(2, '0');
 String _hora(DateTime d) => '${_doisDigitos(d.hour)}:${_doisDigitos(d.minute)}';
 String _data(DateTime d) =>
@@ -36,6 +36,7 @@ class HistoricoScreen extends StatelessWidget {
                 title: Text(p.nomeAluno),
                 subtitle: Text('Registrado às ${_hora(p.dataHoraRegistro)}'),
               ),
+              aoExportar: (lista) => exportarPresencas(s, lista),
             ),
           ),
         ),
@@ -44,17 +45,20 @@ class HistoricoScreen extends StatelessWidget {
   }
 }
 
+/// Tela de lista com carregamento, erro, vazio e "puxar para atualizar".
 class _ListaRemota<T> extends StatefulWidget {
   final String titulo;
   final String vazio;
   final Future<List<T>> Function() carregar;
   final Widget Function(BuildContext, T) item;
+  final Future<void> Function(List<T>)? aoExportar;
 
   const _ListaRemota({
     required this.titulo,
     required this.vazio,
     required this.carregar,
     required this.item,
+    this.aoExportar,
   });
 
   @override
@@ -101,6 +105,14 @@ class _ListaRemotaState<T> extends State<_ListaRemota<T>> {
         title: Text(widget.titulo),
         backgroundColor: const Color(0xFF006633),
         foregroundColor: Colors.white,
+        actions: [
+          if (widget.aoExportar != null && _erro == null && _itens.isNotEmpty)
+            IconButton(
+              icon: const Icon(Icons.share),
+              tooltip: 'Exportar CSV',
+              onPressed: () => widget.aoExportar!(_itens),
+            ),
+        ],
       ),
       body: _carregando
           ? const Center(child: CircularProgressIndicator())
