@@ -33,10 +33,12 @@ class UsuarioService {
     required String email,
     required String matricula,
     required String senha,
+    String? tokenProfessor,
   }) async {
-    final r = await enviar(() => http.post(
-          Uri.parse('${ApiConfig.baseUrl}/usuarios'),
-          headers: _cab(),
+    final rota = tokenProfessor == null ? '/usuarios' : '/usuarios/professores';
+final r = await enviar(() => http.post(
+      Uri.parse('${ApiConfig.baseUrl}$rota'),
+      headers: _cab(tokenProfessor),
           body: jsonEncode({
             'nome': nome,
             'email': email,

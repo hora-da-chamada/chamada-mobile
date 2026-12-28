@@ -60,4 +60,13 @@ class SessaoChamadaService {
     validarResposta(r, 'Não foi possível carregar os presentes.');
     return _lerPagina(r, (e) => Presenca.fromJson(e));
   }
+
+  Future<List<SessaoChamada>> listarHistorico(String? token) async {
+  final r = await enviar(() => http.get(
+        Uri.parse('${ApiConfig.baseUrl}/sessoes/historico?size=100'),
+        headers: _cab(token),
+      ));
+  validarResposta(r, 'Não foi possível carregar o histórico.');
+  return _lerPagina(r, (e) => SessaoChamada.fromJson(e));
+}
 }

@@ -6,6 +6,10 @@ import 'package:chamada_ufam/services/sessao_chamada_service.dart';
 import 'package:chamada_ufam/services/presenca_service.dart';
 import 'package:chamada_ufam/screens/login_screen.dart';
 import 'package:chamada_ufam/screens/sessao_professor_screen.dart';
+import 'package:chamada_ufam/screens/historico_screen.dart';
+import 'package:chamada_ufam/screens/cadastro_screen.dart';
+
+const _verde = Color(0xFF006633);
 
 class DashboardScreen extends StatefulWidget {
   final Usuario usuario;
@@ -39,20 +43,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
   String _hora(DateTime d) =>
       '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
 
-  void _fazerLogout(BuildContext context) async {
+  Future<void> _fazerLogout() async {
     await SessionService().clearSession();
-    if (context.mounted) {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (context) => const LoginScreen()),
-      );
-    }
+    if (!mounted) return;
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (_) => const LoginScreen()),
+    );
   }
 
   void _tratarErro(Object e) {
     if (!mounted) return;
     if (e.toString().contains('SESSAO_EXPIRADA')) {
-      _fazerLogout(context);
+      _fazerLogout();
       return;
     }
     ScaffoldMessenger.of(context).showSnackBar(
@@ -63,15 +66,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Future<void> _abrirSessaoProfessor(SessaoChamada sessao) async {
-    await Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => SessaoProfessorScreen(sessao: sessao, token: widget.usuario.token),
-      ),
-    );
+  /// Abre uma tela e recarrega as chamadas na volta.
+  Future<void> _abrirTela(Widget tela) async {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => tela));
     if (mounted) _carregarSessoes();
   }
+
+  Future<void> _abrirSessaoProfessor(SessaoChamada sessao) => _abrirTela(
+        SessaoProfessorScreen(sessao: sessao, token: widget.usuario.token),
+      );
 
   Future<void> _abrirNovaChamada() async {
     final controller = TextEditingController();
@@ -95,10 +98,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, controller.text.trim()),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF006633),
-              foregroundColor: Colors.white,
-            ),
             child: const Text('ABRIR'),
           ),
         ],
@@ -107,9 +106,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (disciplina == null || disciplina.isEmpty) return;
 
     try {
-      final sessao = await _sessaoService.abrirSessao(disciplina, widget.usuario.token);
+      final sessao = await _sessaoService.abrirSessao(
+          disciplina, widget.usuario.token);
       if (!mounted) return;
-      _carregarSessoes();
       await _abrirSessaoProfessor(sessao);
     } catch (e) {
       _tratarErro(e);
@@ -118,106 +117,96 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   void _mostrarDialogoPresenca(SessaoChamada sessao) {
     final pinController = TextEditingController();
+    final messenger = ScaffoldMessenger.of(context);
     bool enviando = false;
 
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return AlertDialog(
-              title: Text('Registar Presença: ${sessao.disciplina}'),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text('Insira o PIN fornecido pelo professor:'),
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: pinController,
-                    keyboardType: TextInputType.number,
-                    maxLength: 4,
-                    decoration: const InputDecoration(
-                      labelText: 'PIN de Acesso',
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                ],
-              ),
-              actions: [
-                TextButton(
-                  onPressed: enviando ? null : () => Navigator.pop(context),
-                  child: const Text('CANCELAR'),
-                ),
-                ElevatedButton(
-                  onPressed: enviando
-                      ? null
-                      : () async {
-                          setDialogState(() => enviando = true);
-                          try {
-                            await PresencaService().registrarPresenca(
-                              sessao.id,
-                              pinController.text,
-                              widget.usuario.token,
-                            );
-                            if (context.mounted) {
-                              Navigator.pop(context);
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('Presença registada com sucesso!'),
-                                  backgroundColor: Color(0xFF006633),
-                                ),
-                              );
-                            }
-                          } catch (e) {
-                            if (context.mounted) {
-                              if (e.toString().contains('SESSAO_EXPIRADA')) {
-                                Navigator.pop(context);
-                                _fazerLogout(context);
-                                return;
-                              }
-
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(e.toString().replaceAll('Exception: ', '')),
-                                  backgroundColor: Colors.red,
-                                ),
-                              );
-                            }
-                          } finally {
-                            if (context.mounted) {
-                              setDialogState(() => enviando = false);
-                            }
-                          }
-                        },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF006633),
-                    foregroundColor: Colors.white,
-                  ),
-                  child: enviando
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
-                        )
-                      : const Text('CONFIRMAR'),
-                ),
-              ],
-            );
-          },
-        );
-      },
+      builder: (_) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: Text('Registar Presença: ${sessao.disciplina}'),
+          content: TextField(
+            controller: pinController,
+            keyboardType: TextInputType.number,
+            maxLength: 4,
+            decoration: const InputDecoration(
+              labelText: 'PIN de Acesso',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed:
+                  enviando ? null : () => Navigator.pop(dialogContext),
+              child: const Text('CANCELAR'),
+            ),
+            ElevatedButton(
+              onPressed: enviando
+                  ? null
+                  : () async {
+                      setDialogState(() => enviando = true);
+                      try {
+                        await PresencaService().registrarPresenca(
+                          sessao.id,
+                          pinController.text,
+                          widget.usuario.token,
+                        );
+                        if (!dialogContext.mounted) return;
+                        Navigator.pop(dialogContext);
+                        messenger.showSnackBar(
+                          const SnackBar(
+                            content: Text('Presença registada com sucesso!'),
+                            backgroundColor: _verde,
+                          ),
+                        );
+                      } catch (e) {
+                        if (!dialogContext.mounted) return;
+                        setDialogState(() => enviando = false);
+                        if (e.toString().contains('SESSAO_EXPIRADA')) {
+                          Navigator.pop(dialogContext);
+                        }
+                        _tratarErro(e);
+                      }
+                    },
+              child: enviando
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('CONFIRMAR'),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final usuario = widget.usuario;
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('UFAM - Painel Principal'),
-        backgroundColor: const Color(0xFF006633),
+        title: const Text('Painel'),
+        backgroundColor: _verde,
         foregroundColor: Colors.white,
         actions: [
+          if (_ehProfessor) ...[
+            IconButton(
+              icon: const Icon(Icons.history),
+              tooltip: 'Histórico',
+              onPressed: () =>
+                  _abrirTela(HistoricoScreen(token: usuario.token)),
+            ),
+            IconButton(
+              icon: const Icon(Icons.person_add),
+              tooltip: 'Novo professor',
+              onPressed: () =>
+                  _abrirTela(CadastroScreen(tokenProfessor: usuario.token)),
+            ),
+          ],
           IconButton(
             icon: const Icon(Icons.refresh),
             tooltip: 'Atualizar',
@@ -226,131 +215,123 @@ class _DashboardScreenState extends State<DashboardScreen> {
           IconButton(
             icon: const Icon(Icons.exit_to_app),
             tooltip: 'Sair',
-            onPressed: () => _fazerLogout(context),
+            onPressed: _fazerLogout,
           ),
         ],
       ),
       floatingActionButton: _ehProfessor
           ? FloatingActionButton.extended(
               onPressed: _abrirNovaChamada,
-              backgroundColor: const Color(0xFF006633),
+              backgroundColor: _verde,
               foregroundColor: Colors.white,
               icon: const Icon(Icons.add),
               label: const Text('Nova chamada'),
             )
           : null,
       body: Padding(
-        padding: const EdgeInsets.all(16.0),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Card(
-              elevation: 2,
               child: ListTile(
                 leading: CircleAvatar(
-                  backgroundColor: const Color(0xFF006633),
+                  backgroundColor: _verde,
                   child: Text(
-                    widget.usuario.nome.isNotEmpty ? widget.usuario.nome[0].toUpperCase() : 'U',
+                    usuario.nome.isNotEmpty
+                        ? usuario.nome[0].toUpperCase()
+                        : 'U',
                     style: const TextStyle(color: Colors.white),
                   ),
                 ),
-                title: Text(
-                  widget.usuario.nome,
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                ),
-                subtitle: Text('${widget.usuario.tipo} • Matrícula: ${widget.usuario.matricula}'),
+                title: Text(usuario.nome),
+                subtitle: Text(
+                    '${usuario.tipo}, matrícula ${usuario.matricula}'),
               ),
             ),
             const SizedBox(height: 24),
             Text(
-              _ehProfessor ? 'As Minhas Chamadas Ativas' : 'Chamadas Disponíveis',
+              _ehProfessor
+                  ? 'As minhas chamadas ativas'
+                  : 'Chamadas disponíveis',
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 12),
-            Expanded(
-              child: FutureBuilder<List<SessaoChamada>>(
-                future: _futureSessoes,
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const Center(child: CircularProgressIndicator());
-                  } else if (snapshot.hasError) {
-                    final erro = snapshot.error.toString();
-
-                    if (erro.contains('SESSAO_EXPIRADA')) {
-                      WidgetsBinding.instance.addPostFrameCallback((_) => _fazerLogout(context));
-                      return const Center(child: Text('Sessão expirada. A sair...'));
-                    }
-
-                    return Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Icon(Icons.error_outline, color: Colors.red, size: 48),
-                          const SizedBox(height: 8),
-                          Text('Erro: ${erro.replaceAll('Exception: ', '')}'),
-                          const SizedBox(height: 12),
-                          ElevatedButton(
-                            onPressed: _carregarSessoes,
-                            child: const Text('Tentar Novamente'),
-                          ),
-                        ],
-                      ),
-                    );
-                  } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
-                    return Center(
-                      child: Text(
-                        _ehProfessor
-                            ? 'Você não tem chamadas ativas. Toque em "Nova chamada".'
-                            : 'Nenhuma sessão de chamada ativa no momento.',
-                        style: const TextStyle(color: Colors.grey),
-                        textAlign: TextAlign.center,
-                      ),
-                    );
-                  }
-
-                  final sessoes = snapshot.data!;
-                  return ListView.builder(
-                    itemCount: sessoes.length,
-                    itemBuilder: (context, index) {
-                      final sessao = sessoes[index];
-                      return Card(
-                        margin: const EdgeInsets.only(bottom: 12),
-                        child: ListTile(
-                          leading: const Icon(Icons.class_, color: Color(0xFF006633), size: 36),
-                          title: Text(
-                            sessao.disciplina,
-                            style: const TextStyle(fontWeight: FontWeight.bold),
-                          ),
-                          subtitle: Text(
-                            _ehProfessor
-                                ? 'Início: ${_hora(sessao.dataHoraInicio)}\nPIN: ${sessao.codigoAcesso ?? '—'}'
-                                : 'Prof: ${sessao.professorNome}\nInício: ${_hora(sessao.dataHoraInicio)}',
-                          ),
-                          isThreeLine: true,
-                          trailing: ElevatedButton(
-                            onPressed: () {
-                              if (_ehProfessor) {
-                                _abrirSessaoProfessor(sessao);
-                              } else {
-                                _mostrarDialogoPresenca(sessao);
-                              }
-                            },
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF006633),
-                              foregroundColor: Colors.white,
-                            ),
-                            child: Text(_ehProfessor ? 'VER' : 'REGISTAR'),
-                          ),
-                        ),
-                      );
-                    },
-                  );
-                },
-              ),
-            ),
+            Expanded(child: _listaDeSessoes()),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _listaDeSessoes() {
+    return FutureBuilder<List<SessaoChamada>>(
+      future: _futureSessoes,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (snapshot.hasError) {
+          final erro = snapshot.error.toString();
+          if (erro.contains('SESSAO_EXPIRADA')) {
+            WidgetsBinding.instance
+                .addPostFrameCallback((_) => _fazerLogout());
+            return const Center(child: Text('Sessão expirada. A sair...'));
+          }
+          return Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(erro, textAlign: TextAlign.center),
+                const SizedBox(height: 12),
+                ElevatedButton(
+                  onPressed: _carregarSessoes,
+                  child: const Text('Tentar novamente'),
+                ),
+              ],
+            ),
+          );
+        }
+
+        final sessoes = snapshot.data ?? [];
+        if (sessoes.isEmpty) {
+          return Center(
+            child: Text(
+              _ehProfessor
+                  ? 'Você não tem chamadas ativas. Toque em "Nova chamada".'
+                  : 'Nenhuma chamada ativa no momento.',
+              textAlign: TextAlign.center,
+            ),
+          );
+        }
+
+        return ListView.builder(
+          itemCount: sessoes.length,
+          itemBuilder: (context, index) {
+            final sessao = sessoes[index];
+            final inicio = 'Início: ${_hora(sessao.dataHoraInicio)}';
+            return Card(
+              margin: const EdgeInsets.only(bottom: 12),
+              child: ListTile(
+                leading: const Icon(Icons.class_, color: _verde, size: 36),
+                title: Text(sessao.disciplina),
+                subtitle: Text(
+                  _ehProfessor
+                      ? '$inicio\nPIN: ${sessao.codigoAcesso ?? '—'}'
+                      : 'Prof: ${sessao.professorNome}\n$inicio',
+                ),
+                isThreeLine: true,
+                trailing: ElevatedButton(
+                  onPressed: () => _ehProfessor
+                      ? _abrirSessaoProfessor(sessao)
+                      : _mostrarDialogoPresenca(sessao),
+                  child: Text(_ehProfessor ? 'VER' : 'REGISTAR'),
+                ),
+              ),
+            );
+          },
+        );
+      },
     );
   }
 }

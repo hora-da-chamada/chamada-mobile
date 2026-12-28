@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:chamada_ufam/services/usuario_service.dart';
 import 'package:chamada_ufam/services/session_service.dart';
 import 'package:chamada_ufam/screens/dashboard_screen.dart';
-
 class CadastroScreen extends StatefulWidget {
-  const CadastroScreen({super.key});
+  final String? tokenProfessor;
+
+  const CadastroScreen({super.key, this.tokenProfessor});
 
   @override
   State<CadastroScreen> createState() => _CadastroScreenState();
@@ -22,6 +23,8 @@ class _CadastroScreenState extends State<CadastroScreen> {
   final _service = UsuarioService();
 
   bool _carregando = false;
+
+  bool get _criandoProfessor => widget.tokenProfessor != null;
 
   @override
   void dispose() {
@@ -46,41 +49,93 @@ class _CadastroScreenState extends State<CadastroScreen> {
         email: email,
         matricula: _matriculaController.text.trim(),
         senha: senha,
+        tokenProfessor: widget.tokenProfessor,
       );
 
-      final usuario = await _service.login(email, senha);
-      await SessionService().saveUser(usuario);
-
-      if (!mounted) return;
-      Navigator.pushAndRemoveUntil(
-        context,
-        MaterialPageRoute(builder: (_) => DashboardScreen(usuario: usuario)),
-        (route) => false,
-      );
+      if (_criandoProfessor) {
+        _voltarAoPainel();
+      } else {
+        await _entrar(email, senha);
+      }
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(e.toString().replaceAll('Exception: ', '')),
-          backgroundColor: Colors.red,
-        ),
-      );
+      _avisar(e.toString().replaceAll('Exception: ', ''), cor: Colors.red);
     } finally {
       if (mounted) setState(() => _carregando = false);
     }
   }
 
-  InputDecoration _campo(String rotulo, IconData icone) => InputDecoration(
-        labelText: rotulo,
-        prefixIcon: Icon(icone),
-        border: const OutlineInputBorder(),
-      );
+  void _voltarAoPainel() {
+    if (!mounted) return;
+    _avisar('Conta de professor criada', cor: _verde);
+    Navigator.pop(context);
+  }
+
+  Future<void> _entrar(String email, String senha) async {
+    final usuario = await _service.login(email, senha);
+    await SessionService().saveUser(usuario);
+
+    if (!mounted) return;
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (_) => DashboardScreen(usuario: usuario)),
+      (route) => false,
+    );
+  }
+
+  void _avisar(String mensagem, {required Color cor}) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(mensagem), backgroundColor: cor),
+    );
+  }
+
+  Widget _campo(
+    TextEditingController controller,
+    String rotulo,
+    IconData icone, {
+    required FormFieldValidator<String> validador,
+    bool senha = false,
+    TextInputType? teclado,
+    TextCapitalization capitalizacao = TextCapitalization.none,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: TextFormField(
+        controller: controller,
+        obscureText: senha,
+        keyboardType: teclado,
+        textCapitalization: capitalizacao,
+        validator: validador,
+        decoration: InputDecoration(
+          labelText: rotulo,
+          prefixIcon: Icon(icone),
+          border: const OutlineInputBorder(),
+        ),
+      ),
+    );
+  }
+
+  String? _obrigatorio(String? v, String mensagem) =>
+      (v == null || v.trim().isEmpty) ? mensagem : null;
+
+  String? _validarEmail(String? v) {
+    if (v == null || v.trim().isEmpty) return 'Informe o e-mail';
+    if (!v.contains('@')) return 'E-mail inválido';
+    return null;
+  }
+
+  String? _validarSenha(String? v) {
+    if (v == null || v.isEmpty) return 'Informe a senha';
+    if (v.length < 8) return 'A senha deve ter pelo menos 8 caracteres';
+    if (v.length > 72) return 'A senha deve ter no máximo 72 caracteres';
+    return null;
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Criar conta'),
+        title: Text(_criandoProfessor ? 'Novo professor' : 'Criar conta'),
         backgroundColor: _verde,
         foregroundColor: Colors.white,
       ),
@@ -95,52 +150,25 @@ class _CadastroScreenState extends State<CadastroScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    TextFormField(
-                      controller: _nomeController,
-                      textCapitalization: TextCapitalization.words,
-                      decoration: _campo('Nome completo', Icons.person),
-                      validator: (v) =>
-                          (v == null || v.trim().isEmpty) ? 'Informe o nome' : null,
-                    ),
-                    const SizedBox(height: 16),
-                    TextFormField(
-                      controller: _emailController,
-                      keyboardType: TextInputType.emailAddress,
-                      decoration: _campo('E-mail Institucional', Icons.email),
-                      validator: (v) {
-                        if (v == null || v.trim().isEmpty) return 'Informe o e-mail';
-                        if (!v.contains('@')) return 'E-mail inválido';
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 16),
-                    TextFormField(
-                      controller: _matriculaController,
-                      decoration: _campo('Matrícula', Icons.badge),
-                      validator: (v) =>
-                          (v == null || v.trim().isEmpty) ? 'Informe a matrícula' : null,
-                    ),
-                    const SizedBox(height: 16),
-                    TextFormField(
-                      controller: _senhaController,
-                      obscureText: true,
-                      decoration: _campo('Senha (8 a 72 caracteres)', Icons.lock),
-                      validator: (v) {
-                        if (v == null || v.isEmpty) return 'Informe a senha';
-                        if (v.length < 8) return 'A senha deve ter pelo menos 8 caracteres';
-                        if (v.length > 72) return 'A senha deve ter no máximo 72 caracteres';
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 16),
-                    TextFormField(
-                      controller: _confirmarController,
-                      obscureText: true,
-                      decoration: _campo('Confirmar senha', Icons.lock_outline),
-                      validator: (v) =>
-                          v != _senhaController.text ? 'As senhas não coincidem' : null,
-                    ),
-                    const SizedBox(height: 24),
+                    _campo(_nomeController, 'Nome completo', Icons.person,
+                        capitalizacao: TextCapitalization.words,
+                        validador: (v) => _obrigatorio(v, 'Informe o nome')),
+                    _campo(_emailController, 'E-mail Institucional', Icons.email,
+                        teclado: TextInputType.emailAddress,
+                        validador: _validarEmail),
+                    _campo(_matriculaController, 'Matrícula', Icons.badge,
+                        validador: (v) =>
+                            _obrigatorio(v, 'Informe a matrícula')),
+                    _campo(_senhaController, 'Senha (8 a 72 caracteres)',
+                        Icons.lock,
+                        senha: true, validador: _validarSenha),
+                    _campo(_confirmarController, 'Confirmar senha',
+                        Icons.lock_outline,
+                        senha: true,
+                        validador: (v) => v != _senhaController.text
+                            ? 'As senhas não coincidem'
+                            : null),
+                    const SizedBox(height: 8),
                     ElevatedButton(
                       onPressed: _carregando ? null : _criarConta,
                       style: ElevatedButton.styleFrom(
@@ -157,7 +185,8 @@ class _CadastroScreenState extends State<CadastroScreen> {
                             )
                           : const Text(
                               'CRIAR CONTA',
-                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                              style: TextStyle(
+                                  fontSize: 16, fontWeight: FontWeight.bold),
                             ),
                     ),
                   ],
