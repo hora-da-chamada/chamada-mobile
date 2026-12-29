@@ -124,7 +124,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       barrierDismissible: false,
       builder: (_) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AlertDialog(
-          title: Text('Registar presença: ${sessao.disciplina}'),
+          title: Text('Registrar presença: ${sessao.disciplina}'),
           content: TextField(
             controller: pinController,
             keyboardType: TextInputType.number,
@@ -251,7 +251,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             const SizedBox(height: 24),
             Text(
               _ehProfessor
-                  ? 'chamadas ativas'
+                  ? 'Chamadas ativas'
                   : 'Chamadas disponíveis',
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),

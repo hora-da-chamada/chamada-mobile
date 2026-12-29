@@ -94,4 +94,4 @@ O APK é assinado com a chave de debug, o que serve para testes mas não para a 
 - O PIN tem 4 dígitos e fica fixo durante a chamada.
 - O app guarda nome, e-mail, matrícula e token no dispositivo.
 - A exportação em CSV é pensada para o celular; no navegador de computador o compartilhamento é limitado.
-- Nome e ícone do app ainda são os padrões do Flutter.
+- O ícone do app ainda é o padrão do Flutter.

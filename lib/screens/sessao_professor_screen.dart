@@ -72,7 +72,7 @@ class _SessaoProfessorScreenState extends State<SessaoProfessorScreen> {
       builder: (ctx) => AlertDialog(
         title: const Text('Encerrar chamada?'),
         content: const Text(
-            'Depois de encerrada, nenhum aluno poderá registar presença nesta sessão.'),
+            'Depois de encerrada, nenhum aluno poderá registrar presença nesta sessão.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
