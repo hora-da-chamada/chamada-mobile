@@ -57,6 +57,8 @@ class _InicioScreenState extends State<InicioScreen> {
             Icon(Icons.school, size: 80, color: Color(0xFF006633)),
             SizedBox(height: 24),
             CircularProgressIndicator(color: Color(0xFF006633)),
+            SizedBox(height: 16),
+            Text('Conectando ao servidor…', style: TextStyle(color: Colors.grey)),
           ],
         ),
       ),

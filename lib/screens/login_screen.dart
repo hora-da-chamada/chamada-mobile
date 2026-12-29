@@ -120,6 +120,14 @@ class _LoginScreenState extends State<LoginScreen> {
                               style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                             ),
                     ),
+                      if (_isLoading) ...[
+                      const SizedBox(height: 12),
+                      const Text(
+                        'No primeiro acesso do dia, o servidor pode levar até 1 minuto para acordar.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: Colors.grey),
+                      ),
+                    ],
                     const SizedBox(height: 12),
                     TextButton(
                       onPressed: _isLoading

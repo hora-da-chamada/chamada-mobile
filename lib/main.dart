@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:chamada_ufam/screens/inicio_screen.dart';
+import 'dart:async';
+import 'package:chamada_ufam/core/network/acordar_servidor.dart';
 
 
 void main() {
+  unawaited(acordarServidor());
   runApp(const UFAMChamadaApp());
 }
 
