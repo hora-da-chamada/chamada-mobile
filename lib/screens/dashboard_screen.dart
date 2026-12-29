@@ -66,7 +66,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  /// Abre uma tela e recarrega as chamadas na volta.
   Future<void> _abrirTela(Widget tela) async {
     await Navigator.push(context, MaterialPageRoute(builder: (_) => tela));
     if (mounted) _carregarSessoes();
@@ -125,7 +124,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       barrierDismissible: false,
       builder: (_) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AlertDialog(
-          title: Text('Registar Presença: ${sessao.disciplina}'),
+          title: Text('Registar presença: ${sessao.disciplina}'),
           content: TextField(
             controller: pinController,
             keyboardType: TextInputType.number,
@@ -156,7 +155,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         Navigator.pop(dialogContext);
                         messenger.showSnackBar(
                           const SnackBar(
-                            content: Text('Presença registada com sucesso!'),
+                            content: Text('Presença registrada com sucesso!'),
                             backgroundColor: _verde,
                           ),
                         );
@@ -252,7 +251,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             const SizedBox(height: 24),
             Text(
               _ehProfessor
-                  ? 'As minhas chamadas ativas'
+                  ? 'chamadas ativas'
                   : 'Chamadas disponíveis',
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
@@ -276,7 +275,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           if (erro.contains('SESSAO_EXPIRADA')) {
             WidgetsBinding.instance
                 .addPostFrameCallback((_) => _fazerLogout());
-            return const Center(child: Text('Sessão expirada. A sair...'));
+            return const Center(child: Text('Sessão expirada. saindo...'));
           }
           return Center(
             child: Column(
@@ -325,7 +324,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   onPressed: () => _ehProfessor
                       ? _abrirSessaoProfessor(sessao)
                       : _mostrarDialogoPresenca(sessao),
-                  child: Text(_ehProfessor ? 'VER' : 'REGISTAR'),
+                  child: Text(_ehProfessor ? 'VER' : 'REGISTRAR'),
                 ),
               ),
             );

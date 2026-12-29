@@ -13,6 +13,6 @@ class PresencaService {
           },
           body: jsonEncode({'sessaoId': sessaoId, 'codigoAcesso': pin}),
         ));
-    validarResposta(r, 'Falha ao registar presença.');
+    validarResposta(r, 'Falha ao registrar presença.');
   }
 }

@@ -56,7 +56,7 @@ class _SessaoProfessorScreenState extends State<SessaoProfessorScreen> {
     } catch (e) {
       if (!mounted) return;
       if (e.toString().contains('SESSAO_EXPIRADA')) {
-        Navigator.pop(context); // o painel detecta a sessão expirada e volta ao login
+        Navigator.pop(context); 
         return;
       }
       setState(() {
@@ -241,7 +241,7 @@ class _SessaoProfessorScreenState extends State<SessaoProfessorScreen> {
     if (_presencas.isEmpty) {
       return const Center(
         child: Text(
-          'Nenhum aluno registou presença ainda.',
+          'Nenhum aluno registrou presença ainda.',
           style: TextStyle(color: Colors.grey),
         ),
       );
@@ -261,7 +261,7 @@ class _SessaoProfessorScreenState extends State<SessaoProfessorScreen> {
               ),
             ),
             title: Text(p.nomeAluno),
-            subtitle: Text('Registado às ${_hora(p.dataHoraRegistro)}'),
+            subtitle: Text('Registrado às ${_hora(p.dataHoraRegistro)}'),
           ),
         );
       },
